@@ -1,5 +1,9 @@
 # Mac Release Notes
 
+### 1.10.0 11000 1 Dec 2026 - branch: main tag: v1.10.0
+
+Merged NetNewsWire 7.3 through 7.4b1 from upstream. Highlights from upstream: Miniflux syncing, an article view you can inspect with Safari's Web Inspector, a fix for smart feeds sometimes missing from the sidebar, and no more refreshing of Reddit feeds, which no longer offer RSS
+
 ### 1.9.0 10900 17 Nov 2026 - branch: main tag: v1.9.0
 
 Merged NetNewsWire 7.3b3 through 7.3b9 from upstream. Highlights from upstream: optional article thumbnails in the timeline (Settings > Timeline), enclosures and Media RSS shown in the article view, new Appearance and Timeline settings panes (light or dark appearance, sidebar and timeline text size, icons, which smart feeds to show), timeline rows that fit their content, the Gray and Plum themes, and many image-loading, layout, and crash fixes

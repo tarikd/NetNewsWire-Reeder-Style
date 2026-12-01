@@ -94,7 +94,7 @@ struct AccountInspectorView: View {
 			AccountManager.shared.syncArticleContentForUnreadArticles = syncContentOfUnreadArticles
 		}
 		.sheet(isPresented: $isShowingCredentials) {
-			CredentialsAccountView(accountType: account.type, account: account, didAddAccount: nil)
+			account.credentialsView()
 		}
 		.sheet(isPresented: $isShowingLimitationsAndSolutions) {
 			SafariView(url: CloudKitWebDocumentation.limitationsAndSolutionsURL)
@@ -120,7 +120,7 @@ private extension AccountInspectorView {
 	}
 
 	var showsCredentials: Bool {
-		!isDefaultAccount && CredentialsAccountView.accountTypes.contains(account.type)
+		!isDefaultAccount && account.hasCredentialsView
 	}
 
 	var showsSyncContent: Bool {

@@ -13,8 +13,6 @@ import Account
 
 struct SettingsView: View {
 
-	/// Pushes the Timeline screen on appearing, so a user can turn off the Mark All as Read confirmation.
-	let showTimelineSettings: Bool
 	/// Presents Settings, and presents what Settings hands off to after dismissing itself.
 	let presentingParentController: RootSplitViewController?
 
@@ -22,7 +20,6 @@ struct SettingsView: View {
 	@Environment(\.openURL) private var openURL
 	@State private var model = SettingsModel()
 	@State private var path = [SettingsDestination]()
-	@State private var didShowTimelineSettings = false
 	@State private var opmlAccount: Account?
 	@State private var isShowingOPMLImporter = false
 	@State private var opmlExportURL: URL?
@@ -105,12 +102,6 @@ struct SettingsView: View {
 				destinationView(destination)
 			}
 		}
-		.onAppear {
-			if showTimelineSettings && !didShowTimelineSettings {
-				didShowTimelineSettings = true
-				path.append(.timeline)
-			}
-		}
 		.fileImporter(isPresented: $isShowingOPMLImporter, allowedContentTypes: Self.opmlContentTypes) { result in
 			if case .success(let url) = result, let opmlAccount {
 				importOPML(url, into: opmlAccount)
@@ -122,6 +113,9 @@ struct SettingsView: View {
 			if let safariURL {
 				SafariView(url: safariURL)
 			}
+		}
+		.onReceive(NotificationCenter.default.publisher(for: .didBeginDownloadingTheme)) { _ in
+			safariURL = nil
 		}
 		.alert(alert?.title ?? "", isPresented: isShowingAlert, presenting: alert) { _ in
 			Button(NSLocalizedString("OK", comment: "OK button")) {

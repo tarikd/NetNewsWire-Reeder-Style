@@ -1,5 +1,6 @@
 import XCTest
 import Network
+import ArticleExtractor
 @testable import NetNewsWire
 
 /// Reader View extraction must not depend on every subresource of a page

@@ -1,6 +1,6 @@
 //
 //  ArticleExtractor.swift
-//  NetNewsWire
+//  ArticleExtractor
 //
 //  Created by Maurice Parker on 9/18/19.
 //  Copyright © 2019 Ranchero Software. All rights reserved.
@@ -18,17 +18,18 @@ public enum ArticleExtractorState: Sendable {
 	case cancelled
 }
 
-@MainActor protocol ArticleExtractorDelegate {
+@MainActor public protocol ArticleExtractorDelegate {
 	func articleExtractionDidFail(with: Error)
 	func articleExtractionDidComplete(extractedArticle: ExtractedArticle)
 }
 
-@MainActor final class ArticleExtractor: NSObject {
+@MainActor public final class ArticleExtractor: NSObject {
 
-	let articleLink: String
-	let delegate: ArticleExtractorDelegate
-	var article: ExtractedArticle?
-	var state = ArticleExtractorState.ready
+	public let articleLink: String
+	public private(set) var article: ExtractedArticle?
+	public private(set) var state = ArticleExtractorState.ready
+
+	private let delegate: ArticleExtractorDelegate
 
 	private let url: URL
 	private var webView: WKWebView?
@@ -331,16 +332,16 @@ public enum ArticleExtractorState: Sendable {
 
 extension ArticleExtractor: WKNavigationDelegate {
 
-	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+	public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
 		runReadability(isFinalAttempt: true)
 	}
 
-	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+	public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
 		if (error as NSError).code == NSURLErrorCancelled { return }
 		fail(with: error)
 	}
 
-	func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+	public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
 		if (error as NSError).code == NSURLErrorCancelled { return }
 		fail(with: error)
 	}

@@ -1,5 +1,5 @@
 import XCTest
-@testable import NetNewsWire
+@testable import ArticleExtractor
 
 final class ArticleExtractorSiteRulesTests: XCTestCase {
 

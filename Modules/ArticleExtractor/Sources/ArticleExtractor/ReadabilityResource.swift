@@ -1,6 +1,6 @@
 //
 //  ReadabilityResource.swift
-//  NetNewsWire
+//  ArticleExtractor
 //
 //  Mozilla Readability (https://github.com/mozilla/readability), v0.5.0,
 //  licensed Apache-2.0. Embedded as base64 to inject into the extractor's

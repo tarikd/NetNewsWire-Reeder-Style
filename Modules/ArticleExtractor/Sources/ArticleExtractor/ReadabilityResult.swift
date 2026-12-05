@@ -1,6 +1,6 @@
 //
 //  ReadabilityResult.swift
-//  NetNewsWire
+//  ArticleExtractor
 //
 //  Decoded output of Mozilla Readability's parse(), mapped to ExtractedArticle.
 //

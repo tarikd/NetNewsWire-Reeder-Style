@@ -139,10 +139,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	weak var coordinator: SceneCoordinator?
 	var undoableCommands = [UndoableCommand]()
 	override var keyCommands: [UIKeyCommand]? {
-		// If the first responder is the WKWebView (PreloadedWebView) we don’t want to supply any keyboard
+		// If the first responder is the WKWebView (ArticleWebView) we don’t want to supply any keyboard
 		// commands that the system is looking for by going up the responder chain. They will interfere with
 		// the WKWebViews built in hardware keyboard shortcuts, specifically the up and down arrow keys.
-		guard let current = UIResponder.currentFirstResponder, !(current is PreloadedWebView) else { return nil }
+		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else { return nil }
 
 		return keyboardManager.keyCommands
 	}
@@ -169,7 +169,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "MainTimelineViewController")
 	/// Cells queued within this interval, such as for several thumbnail downloads that failed, are reloaded together.
 	private static let cellReloadDelay: TimeInterval = 0.1
-	/// A zero-size titleView or subtitleView crashes UINavigationBar layout, so empty labels get a space instead.
+	/// A zero-width titleView or subtitleView crashes UINavigationBar layout, so labels whose text measures zero width (empty, or only a combining mark) get a space instead.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5574>
 	private static let navigationBarPlaceholderText = " "
 
 	// MARK: Constants
@@ -316,16 +317,23 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	func updateNavigationBarTitle(_ text: String) {
 		navigationItem.title = text
 		if let label = navigationItem.titleView as? UILabel {
-			label.text = text.isEmpty ? Self.navigationBarPlaceholderText : text
 			label.isUserInteractionEnabled = ((coordinator?.timelineFeed as? PseudoFeed) == nil)
-			label.sizeToFit()
+			setNavigationBarLabelText(label, text)
 		}
 	}
 
 	func updateNavigationBarSubtitle(_ text: String) {
 		if #available(iOS 26, *), let label = navigationItem.subtitleView as? UILabel {
-			label.text = text.isEmpty ? Self.navigationBarPlaceholderText : text
 			label.isUserInteractionEnabled = ((coordinator?.timelineFeed as? PseudoFeed) == nil)
+			setNavigationBarLabelText(label, text)
+		}
+	}
+
+	private func setNavigationBarLabelText(_ label: UILabel, _ text: String) {
+		label.text = text
+		label.sizeToFit()
+		if !(label.bounds.width > 0) {
+			label.text = Self.navigationBarPlaceholderText
 			label.sizeToFit()
 		}
 	}
@@ -1015,6 +1023,7 @@ private extension MainTimelineViewController {
 	}
 
 	func configureToolbar() {
+		markAllAsReadButton?.image = Assets.Images.markAllAsRead
 		if traitCollection.userInterfaceIdiom == .phone {
 			if #available(iOS 26, *) {
 				if let markAllAsRead = toolbarItems?.first {

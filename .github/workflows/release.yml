@@ -30,23 +30,71 @@ jobs:
           # The release job runs no tests itself, so don't ship a commit unless
           # the CI workflow passed on it. Tags usually land right after the push
           # to main, so CI may still be running (or not created yet): wait for it.
+          #
+          # Every answer from the GitHub API is treated as possibly missing: a
+          # single HTTP 502 once made this gate read "not green" while CI was
+          # only queued. A failed call is retried, and nothing but a completed
+          # CI run decides the outcome.
           RUN_ID=""
+          LISTED=false
           for _ in $(seq 1 20); do
-            RUN_ID=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            [ -n "$RUN_ID" ] && break
+            if RUN_ID=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty'); then
+              LISTED=true
+              [ -n "$RUN_ID" ] && break
+            else
+              RUN_ID=""
+            fi
             sleep 15
           done
           if [ -z "$RUN_ID" ]; then
-            echo "::error::No CI run found for $GITHUB_SHA. Push the commit to main so CI runs, then re-run this workflow."
+            if [ "$LISTED" = true ]; then
+              echo "::error::No CI run found for $GITHUB_SHA. Push the commit to main so CI runs, then re-run this workflow."
+            else
+              echo "::error::Could not list CI runs for $GITHUB_SHA: every GitHub API call failed. Re-run this workflow."
+            fi
             exit 1
           fi
           echo "Waiting on CI: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
-          gh run watch "$RUN_ID" --interval 30 > /dev/null || true
-          CONCLUSION=$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)
+
+          # Poll the run's status rather than use `gh run watch`, which gives up
+          # on the first API error. A re-run of CI keeps the same run ID and
+          # goes back to "queued", so this also waits through a re-run.
+          MAX_FAILED_READS=20   # in a row, 30 seconds apart: 10 minutes
+          MAX_WAIT_SECONDS=3300 # stop with a clear message before the job's 60-minute timeout
+          FAILED_READS=0
+          CONCLUSION=""
+          while true; do
+            STATE=$(gh run view "$RUN_ID" --json status,conclusion --jq '.status + " " + (.conclusion // "")') || STATE=""
+            case "$STATE" in
+              "completed "*)
+                CONCLUSION=${STATE#completed }
+                break
+                ;;
+              "")
+                FAILED_READS=$((FAILED_READS + 1))
+                echo "::warning::Could not read CI run $RUN_ID ($FAILED_READS of $MAX_FAILED_READS failed reads in a row)."
+                if [ "$FAILED_READS" -ge "$MAX_FAILED_READS" ]; then
+                  echo "::error::Gave up reading CI run $RUN_ID after $MAX_FAILED_READS failed reads in a row. CI itself may be fine: check it, then re-run this workflow."
+                  exit 1
+                fi
+                ;;
+              *)
+                FAILED_READS=0
+                ;;
+            esac
+            if [ "$SECONDS" -ge "$MAX_WAIT_SECONDS" ]; then
+              STATE=${STATE% }
+              echo "::error::CI run $RUN_ID did not finish within $((MAX_WAIT_SECONDS / 60)) minutes (last state: ${STATE:-unknown}). Wait for CI, then re-run this workflow."
+              exit 1
+            fi
+            sleep 30
+          done
+
           if [ "$CONCLUSION" != "success" ]; then
-            echo "::error::CI run $RUN_ID concluded '$CONCLUSION'. Re-run or fix CI, then re-run this workflow."
+            echo "::error::CI run $RUN_ID concluded '$CONCLUSION'. Re-run or fix CI (gh run rerun $RUN_ID --failed), then re-run this workflow."
             exit 1
           fi
+          echo "CI run $RUN_ID passed."
 
   build-dmg:
     name: Build DMG

@@ -1,5 +1,10 @@
 # Mac Release Notes
 
+### 1.11.0 11100 5 Dec 2026 - branch: main tag: v1.11.0
+
+Merged NetNewsWire's development after 7.4b1 from upstream. Highlights from upstream: a Share submenu in the File menu, better styling for articles from sites such as ProPublica, xkcd, Ghost and Daring Fireball, fewer duplicate images in articles, fixes for dates that showed as January 1970, no white flash in dark mode, unstarred articles leaving the Starred feed right away, and iCloud syncing article content only for starred articles
+Moved Reader View's on-device article extraction into upstream's new ArticleExtractor package; it works as before
+
 ### 1.10.0 11000 1 Dec 2026 - branch: main tag: v1.10.0
 
 Merged NetNewsWire 7.3 through 7.4b1 from upstream. Highlights from upstream: Miniflux syncing, an article view you can inspect with Safari's Web Inspector, a fix for smart feeds sometimes missing from the sidebar, and no more refreshing of Reddit feeds, which no longer offer RSS

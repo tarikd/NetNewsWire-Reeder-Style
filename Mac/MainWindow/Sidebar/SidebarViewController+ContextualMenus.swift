@@ -96,10 +96,10 @@ extension SidebarViewController {
 		}
 
 		delegate?.sidebarConfirmMarkAllAsRead(self) { [weak self] in
-			guard let self, let undoManager = self.undoManager, let markReadCommand = MarkStatusCommand(initialArticles: Array(articles), markingRead: true, undoManager: undoManager) else {
+			guard let self else {
 				return
 			}
-			self.runCommand(markReadCommand)
+			self.delegate?.sidebar(self, markAllAsRead: Array(articles), in: objects.map { $0 as AnyObject })
 		}
 	}
 

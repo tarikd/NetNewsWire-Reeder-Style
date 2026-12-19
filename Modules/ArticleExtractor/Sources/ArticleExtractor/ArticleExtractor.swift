@@ -9,6 +9,8 @@
 import Foundation
 import WebKit
 import RSWeb
+import ActivityLog
+import ErrorLog
 
 public enum ArticleExtractorState: Sendable {
 	case ready
@@ -16,6 +18,17 @@ public enum ArticleExtractorState: Sendable {
 	case failedToParse
 	case complete
 	case cancelled
+}
+
+public enum ArticleExtractorError: LocalizedError {
+	case noContent
+
+	public var errorDescription: String? {
+		switch self {
+		case .noContent:
+			"No article content found"
+		}
+	}
 }
 
 @MainActor public protocol ArticleExtractorDelegate {
@@ -35,7 +48,9 @@ public enum ArticleExtractorState: Sendable {
 	private var webView: WKWebView?
 	private var timeoutTask: Task<Void, Never>?
 	private var parsedDocumentTask: Task<Void, Never>?
+	private var activityID: Int?
 	private static let timeout: TimeInterval = 30
+	private static let errorLogSourceID = 103
 
 	/// How long a page gets to finish loading once its HTML has been parsed.
 	/// The article is in the document by then. What's still loading is images,
@@ -77,6 +92,10 @@ public enum ArticleExtractorState: Sendable {
 
 	public func process() {
 		state = .processing
+
+		let activityID = ActivityLog.shared.createActivity(owner: .articleExtractor, kind: .extractArticle(articleURL: articleLink))
+		ActivityLog.shared.didStart(id: activityID)
+		self.activityID = activityID
 
 		let configuration = WKWebViewConfiguration()
 		// Use the app's shared, persistent cookie store so a logged-in session
@@ -120,11 +139,19 @@ public enum ArticleExtractorState: Sendable {
 	}
 
 	public func cancel() {
+		if state == .processing, let activityID {
+			ActivityLog.shared.didFail(id: activityID, error: CocoaError(.userCancelled))
+		}
 		state = .cancelled
 		teardown()
 	}
 
 	// MARK: - Private
+
+	private func postErrorLogNotification(_ error: Error, fileName: String, functionName: String, lineNumber: Int) {
+		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: error.localizedDescription, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
+		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: userInfo)
+	}
 
 	private func teardown() {
 		timeoutTask?.cancel()
@@ -136,10 +163,14 @@ public enum ArticleExtractorState: Sendable {
 		webView = nil
 	}
 
-	private func fail(with error: Error) {
+	private func fail(with error: Error, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
 		guard state == .processing else { return }
 		state = .failedToParse
 		teardown()
+		if let activityID {
+			ActivityLog.shared.didFail(id: activityID, error: error)
+		}
+		postErrorLogNotification(error, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		delegate.articleExtractionDidFail(with: error)
 	}
 
@@ -148,6 +179,9 @@ public enum ArticleExtractorState: Sendable {
 		state = .complete
 		article = extracted
 		teardown()
+		if let activityID {
+			ActivityLog.shared.didComplete(id: activityID, message: extracted.wordCount.map { "\($0.formatted()) words" })
+		}
 		delegate.articleExtractionDidComplete(extractedArticle: extracted)
 	}
 
@@ -193,7 +227,7 @@ public enum ArticleExtractorState: Sendable {
 					  let parsed = try? JSONDecoder().decode(ReadabilityResult.self, from: data),
 					  let content = parsed.content, !content.isEmpty else {
 					if isFinalAttempt {
-						self.fail(with: URLError(.cannotDecodeContentData))
+						self.fail(with: ArticleExtractorError.noContent)
 					}
 					return
 				}

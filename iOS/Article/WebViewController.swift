@@ -41,6 +41,16 @@ final class WebViewController: UIViewController {
 		return view.subviews[0] as? ArticleWebView
 	}
 
+	/// The navigation controller whose navigation bar is on screen. On iPhone the collapsed split view
+	/// nests each column’s navigation controller inside the sidebar’s.
+	private var outermostNavigationController: UINavigationController? {
+		var result = navigationController
+		while let parentNavigationController = result?.navigationController {
+			result = parentNavigationController
+		}
+		return result
+	}
+
 	private var webViewProcessDidTerminate = false
 
 	private lazy var contextMenuInteraction = UIContextMenuInteraction(delegate: self)
@@ -331,13 +341,10 @@ final class WebViewController: UIViewController {
 
 	/// Skips calls that wouldn’t change anything.
 	private func setBarsHidden(_ hidden: Bool, animated: Bool) {
-		guard let navigationController else {
-			return
+		if let outermostNavigationController, outermostNavigationController.isNavigationBarHidden != hidden {
+			outermostNavigationController.setNavigationBarHidden(hidden, animated: animated)
 		}
-		if navigationController.isNavigationBarHidden != hidden {
-			navigationController.setNavigationBarHidden(hidden, animated: animated)
-		}
-		if navigationController.isToolbarHidden != hidden {
+		if let navigationController, navigationController.isToolbarHidden != hidden {
 			navigationController.setToolbarHidden(hidden, animated: animated)
 		}
 	}
@@ -508,6 +515,16 @@ extension WebViewController: WKNavigationDelegate {
 	func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
 
 		preferences.allowsContentJavaScript = WebViewConfiguration.allowsContentJavaScript(for: article)
+
+		// Block an iframe’s script from navigating the whole article view (frame-busting).
+		// Link taps inside an iframe still go through the link handling below.
+		// sourceFrame is declared non-optional but has been reported nil for app-initiated loads.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5543>
+		let sourceFrame: WKFrameInfo? = navigationAction.sourceFrame
+		if navigationAction.navigationType != .linkActivated, let targetFrame = navigationAction.targetFrame, targetFrame.isMainFrame, let sourceFrame, !sourceFrame.isMainFrame {
+			decisionHandler(.cancel, preferences)
+			return
+		}
 
 		if navigationAction.navigationType == .linkActivated {
 			guard let url = navigationAction.request.url else {
@@ -876,7 +893,7 @@ private extension WebViewController {
 		let rect = CGRect(x: CGFloat(clickMessage.x), y: y, width: CGFloat(clickMessage.width), height: CGFloat(clickMessage.height))
 		transition.originFrame = webView.convert(rect, to: nil)
 
-		if navigationController?.navigationBar.isHidden ?? false {
+		if outermostNavigationController?.navigationBar.isHidden ?? false {
 			transition.maskFrame = webView.convert(webView.frame, to: nil)
 		} else {
 			transition.maskFrame = webView.convert(webView.safeAreaLayoutGuide.layoutFrame, to: nil)
@@ -958,7 +975,7 @@ private extension WebViewController {
 
 	func configureContextMenuInteraction() {
 		if isFullScreenAvailable {
-			if navigationController?.isNavigationBarHidden ?? false {
+			if outermostNavigationController?.isNavigationBarHidden ?? false {
 				webView?.addInteraction(contextMenuInteraction)
 			} else {
 				webView?.removeInteraction(contextMenuInteraction)

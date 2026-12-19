@@ -24,6 +24,7 @@ extension Notification.Name {
 	func sidebarInvalidatedRestorationState(_: SidebarViewController)
 	func sidebarConfirmMarkAllAsRead(_: SidebarViewController, confirmed: @escaping () -> Void)
 	func sidebarDidChangeReadFilter(_: SidebarViewController, unreadOnly: Bool)
+	func sidebar(_: SidebarViewController, markAllAsRead articles: [Article], in objects: [AnyObject])
 }
 
 @objc final class SidebarViewController: NSViewController, NSOutlineViewDelegate, NSMenuDelegate, UndoableCommandRunner {
@@ -374,10 +375,8 @@ extension Notification.Name {
 		guard outlineView.clickedRow == outlineView.selectedRow else {
 			return
 		}
-		if AppDefaults.feedDoubleClickMarkAsRead, let articles = singleSelectedFeed?.fetchUnreadArticles() {
-			if let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: Array(articles), markingRead: true, undoManager: undoManager) {
-				runCommand(markReadCommand)
-			}
+		if AppDefaults.feedDoubleClickMarkAsRead, let feed = singleSelectedFeed {
+			delegate?.sidebar(self, markAllAsRead: Array(feed.fetchUnreadArticles()), in: [feed])
 		}
 		openInBrowser(sender)
 	}

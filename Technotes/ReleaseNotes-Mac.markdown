@@ -30,6 +30,89 @@ Kept Reader View available in developer builds, since this fork extracts article
 
 Fixed bug where Reader View showed only the summary for Les Echos articles, because the site names its article body with a class the extractor treated as paywall chrome and stripped
 
+### 7.4 7253 16 Dec 2026 - branch: main tag: mac-7.4
+
+Changes since 7.3.1:
+
+Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the toolbar. Undo restores everything that one stretch of scrolling marked. Articles aren’t marked while a trackpad scroll or scroller drag is still in progress, or when they scroll back into view before they would be marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Added a Share menu to the File menu — you can add keyboard shortcuts using System Settings feature for adding keyboard shortcuts to apps
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+Restyled the status bar — lighter, with a subtle gradient in light mode, and without the etching, shadows, grip, and divider
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+Made the article view inspectable with Safari’s Web Inspector
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking or getting underlined in the default theme
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Added support for some additional invalid-but-parseable date formats
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+Fixed bug where clicking an inactive window to activate it could open the clicked article in the browser
+Fixed bug where Reader View appeared not to work for some articles where it would have worked
+Fixed bug where the article view’s top inset was wrong after showing or hiding the toolbar
+Fixed bug where marking the selected article as read drew its unread indicator in blue on blue
+Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+
+### 7.4b6 7251 15 Dec 2026 - branch: main tag: mac-7.4b6
+
+Lightened the status bar and removed grip and divider
+Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+
+### 7.4b5 7249 14 Dec 2026 - branch: main tag: mac-7.4b5
+
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+
+### 7.4b4 7248 8 Dec 2026 - branch: main tag: mac-7.4b4
+
+Stopped marking articles read on scroll while a trackpad scroll or scroller drag is still in progress, and when articles scroll back into view before they would be marked
+
+### 7.4b3 7247 7 Dec 2026 - branch: main tag: mac-7.4b3
+
+Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Hid the Next button after the last article in the timeline — it’s off for now
+Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Flattened the status bar — removed some etching and shadows
+Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+
+### 7.4b2 7246 5 Dec 2026 - branch: main tag: mac-7.4b2
+
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the toolbar. Undo restores everything that one stretch of scrolling marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Added a Next button after the last article in the timeline — it goes to the next feed or folder with unread articles. Usable via keyboard with down arrow from the last article (or tab, with keyboard navigation on), then press Return or Space. (Standard layout only)
+Added a Share menu to the File menu — you can add keyboard shortcuts using System Settings feature for adding keyboard shortcuts to apps
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking or getting underlined in the default theme
+Added support for some additional invalid-but-parseable date formats
+Fixed bug where clicking an inactive window to activate it could open the clicked article in the browser
+Fixed bug where Reader View didn’t work for some articles
+Fixed bug where the article view’s top inset was wrong after showing or hiding the toolbar
+Fixed bug where marking the selected article as read drew its unread indicator in blue on blue
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+
 ### 7.4b1 7245 27 Nov 2026 - branch: main tag: mac-7.4b1
 
 Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!

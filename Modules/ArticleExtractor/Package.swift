@@ -11,13 +11,17 @@ let package = Package(
 			targets: ["ArticleExtractor"])
 	],
 	dependencies: [
-		.package(path: "../RSWeb")
+		.package(path: "../RSWeb"),
+		.package(path: "../ActivityLog"),
+		.package(path: "../ErrorLog")
 	],
 	targets: [
 		.target(
 			name: "ArticleExtractor",
 			dependencies: [
-				"RSWeb"
+				"RSWeb",
+				"ActivityLog",
+				"ErrorLog"
 			],
 			swiftSettings: [
 				.enableUpcomingFeature("NonisolatedNonsendingByDefault"),

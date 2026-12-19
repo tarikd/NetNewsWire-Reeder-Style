@@ -650,14 +650,17 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 	@IBAction func gotoToday(_ sender: Any?) {
 		sidebarViewController?.gotoToday(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoAllUnread(_ sender: Any?) {
 		sidebarViewController?.gotoAllUnread(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoStarred(_ sender: Any?) {
 		sidebarViewController?.gotoStarred(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func toolbarShowShareMenu(_ sender: Any?) {
@@ -868,6 +871,10 @@ extension MainWindowController: SidebarDelegate {
 		// Hide/show read articles across every feed and folder, and reload the
 		// current timeline to reflect it immediately.
 		timelineContainerViewController?.setHideReadArticlesEverywhere(unreadOnly, refetch: true)
+	}
+
+	func sidebar(_: SidebarViewController, markAllAsRead articles: [Article], in objects: [AnyObject]) {
+		regularTimelineViewController?.markAllAsRead(articles, in: objects)
 	}
 }
 
@@ -1648,6 +1655,7 @@ private extension MainWindowController {
 		sidebarViewController?.restoreState(from: state.sidebarWindowState)
 
 		timelineContainerViewController?.restoreState(from: state.timelineWindowState)
+		focusTimelineIfSidebarIsCollapsed()
 		restoreArticleWindowScrollY = state.detailWindowState?.windowScrollY
 
 		let isShowingExtractedArticle = state.detailWindowState?.isShowingExtractedArticle ?? false
@@ -1919,6 +1927,14 @@ private extension MainWindowController {
 		window.makeFirstResponderUnlessDescendantIsFirstResponder(timelineViewController.tableView)
 	}
 
+	/// The sidebar can’t take focus while collapsed, so the timeline takes it instead.
+	func focusTimelineIfSidebarIsCollapsed() {
+		guard sidebarSplitViewItem?.isCollapsed == true else {
+			return
+		}
+		makeTimelineViewFirstResponder()
+	}
+
 	func updateWindowTitle() {
 		guard !(detailViewController?.isBrowsing ?? false) else {
 			// The in-app browser owns the titlebar while it's open.
@@ -1972,6 +1988,7 @@ private extension MainWindowController {
 	}
 
 	func startArticleExtractorForCurrentLink() {
+		articleExtractor?.cancel()
 		if let link = currentLink, let extractor = ArticleExtractor(link, delegate: self) {
 			extractor.process()
 			articleExtractor = extractor
@@ -2064,16 +2081,6 @@ private extension MainWindowController {
 		// Use the split view’s sidebar pane, not the sidebar view: while the sidebar slides in,
 		// the sidebar view’s position lags a step behind the pane and isn’t updated after the last resize.
 		let dividerPositionInStatusBar = statusBarView.convert(NSPoint(x: sidebarPane.frame.maxX, y: 0), from: splitView)
-
-		// Starting with macOS 26, the content beside the sidebar extends under it, and the divider is a hairline
-		// at the sidebar’s trailing edge. Before that, the divider follows the sidebar.
-		let arrangedSubviews = splitView.arrangedSubviews
-		if arrangedSubviews.count > 1 {
-			let contentExtendsUnderSidebar = arrangedSubviews[1].frame.minX < sidebarPane.frame.maxX
-			let hairline = 1 / (window?.backingScaleFactor ?? 1)
-			statusBarView.sidebarDividerLineOffset = contentExtendsUnderSidebar ? -hairline : 0
-			statusBarView.sidebarDividerLineWidth = contentExtendsUnderSidebar ? hairline : splitView.dividerThickness
-		}
 		statusBarView.sidebarDividerPosition = dividerPositionInStatusBar.x
 	}
 }

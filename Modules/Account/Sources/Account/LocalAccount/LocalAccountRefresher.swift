@@ -329,7 +329,7 @@ import os
 				}
 				self.feedsErrored += 1
 				if let account = feed.account {
-					let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Parsing feed", errorMessage: "\(error.localizedDescription): \(url.absoluteString)")
+					let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Parsing feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error))
 					NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: errorLogUserInfo)
 				}
 				return
@@ -366,11 +366,7 @@ import os
 		feed.lastCheckDate = Date()
 		feed.lastResponseCode = statusCode
 
-		let webserviceError = WebserviceError.httpError(status: statusCode, responseBody: nil)
-		let statusDescription = webserviceError.localizedDescription
-		let errorMessage = "HTTP \(statusCode) \(statusDescription): \(url.absoluteString)"
-		let error = NSError(domain: "NetNewsWire", code: statusCode, userInfo: [NSLocalizedDescriptionKey: errorMessage])
-
+		let error = WebserviceError.httpError(status: statusCode, responseBody: nil)
 		reportFeedRefreshError(feed: feed, error: error, activityKind: .refreshFeedContent(feedURL: feed.url))
 	}
 
@@ -382,7 +378,7 @@ import os
 		return connectivityErrorCodes.contains(error.code)
 	}
 
-	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind) {
+	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
 		if let activityOwner {
 			ActivityLog.shared.didFail(activityOwner, kind: activityKind, error: error)
 		}
@@ -390,7 +386,7 @@ import os
 		guard let account = feed.account else {
 			return
 		}
-		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error))
+		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error), fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: errorLogUserInfo)
 	}
 

@@ -172,6 +172,15 @@ final class DetailViewController: NSViewController, WKUIDelegate {
 		}
 	}
 
+	func state(for mode: TimelineSourceMode) -> DetailState {
+		switch mode {
+		case .regular:
+			detailStateForRegular
+		case .search:
+			detailStateForSearch
+		}
+	}
+
 	func showDetail(for mode: TimelineSourceMode) {
 		dismissBrowserIfNeeded()
 		currentSourceMode = mode

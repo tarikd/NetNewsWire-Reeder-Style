@@ -1,5 +1,12 @@
 # Mac Release Notes
 
+### 1.12.0 11200 19 Dec 2026 - branch: main tag: v1.12.0
+
+Merged NetNewsWire 7.4 from upstream. Highlights from upstream: a Mark as Read setting in Settings > General (manually, when selected, or when selected or scrolled past), Mark All as Read removing read articles from a read-filtered timeline with undo that brings them back, a lighter status bar, the timeline taking focus when the sidebar is collapsed, and fixes for stretched WordPress images and duplicate images in Reader View
+Reader View now reports each extraction to the Activity log, and failures to the Error log
+Mark All as Read still asks for confirmation first, then also clears the marked articles from the timeline when the sidebar shows Unread only
+Switching the sidebar to Unread still keeps the article you're reading on screen
+
 ### 1.11.0 11100 5 Dec 2026 - branch: main tag: v1.11.0
 
 Merged NetNewsWire's development after 7.4b1 from upstream. Highlights from upstream: a Share submenu in the File menu, better styling for articles from sites such as ProPublica, xkcd, Ghost and Daring Fireball, fewer duplicate images in articles, fixes for dates that showed as January 1970, no white flash in dark mode, unstarred articles leaving the Starred feed right away, and iCloud syncing article content only for starred articles
